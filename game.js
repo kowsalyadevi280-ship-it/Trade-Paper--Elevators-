@@ -13,11 +13,16 @@ const closeInstructionsBtn = document.getElementById('closeInstructionsBtn');
 const levelPanel = document.getElementById('levelPanel');
 const closeLevelBtn = document.getElementById('closeLevelBtn');
 const levelSelectBtns = document.querySelectorAll('.level-select-btn');
-const statusOverlay = document.getElementById('statusOverlay');
-const statusTitle = document.getElementById('statusTitle');
-const statusMessage = document.getElementById('statusMessage');
-const retryBtn = document.getElementById('retryBtn');
-const statusMenuBtn = document.getElementById('statusMenuBtn');
+const levelCompleteScreen = document.getElementById('levelCompleteScreen');
+const levelCompleteMessage = document.getElementById('levelCompleteMessage');
+const nextLevelBtn = document.getElementById('nextLevelBtn');
+const replayLevelBtn = document.getElementById('replayLevelBtn');
+const gameOverScreen = document.getElementById('gameOverScreen');
+const victoryScreen = document.getElementById('victoryScreen');
+const victoryReplayBtn = document.getElementById('victoryReplayBtn');
+const toMenuBtns = document.querySelectorAll('.to-menu-btn');
+
+const MAX_LEVELS = 3;
 
 const keys = new Set();
 
@@ -115,6 +120,13 @@ const elevators = [
   },
 ];
 
+function hideAllScreens() {
+  mainMenu.classList.add('hidden');
+  levelCompleteScreen.classList.add('hidden');
+  gameOverScreen.classList.add('hidden');
+  victoryScreen.classList.add('hidden');
+}
+
 function resetGame() {
   player.x = 70;
   player.y = 540;
@@ -129,15 +141,8 @@ function resetGame() {
   cargo.damageFlash = 0;
   levelLost = false;
   levelWon = false;
-  statusOverlay.classList.add('hidden');
+  hideAllScreens();
   keys.clear();
-}
-
-function showStatus(title, message) {
-  isPlaying = false;
-  statusTitle.textContent = title;
-  statusMessage.textContent = message;
-  statusOverlay.classList.remove('hidden');
 }
 
 function damageCargo(amount) {
@@ -146,18 +151,38 @@ function damageCargo(amount) {
   cargo.damageFlash = 0.3;
   if (cargo.condition <= 0) {
     levelLost = true;
-    showStatus('Level Failed', 'Fragile cargo was damaged!');
+    isPlaying = false;
+    gameOverScreen.classList.remove('hidden');
   }
 }
 
-retryBtn.addEventListener('click', () => {
+nextLevelBtn.addEventListener('click', () => {
+  currentLevel = Math.min(MAX_LEVELS, currentLevel + 1);
   resetGame();
   isPlaying = true;
 });
 
-statusMenuBtn.addEventListener('click', () => {
+replayLevelBtn.addEventListener('click', () => {
   resetGame();
-  mainMenu.classList.remove('hidden');
+  isPlaying = true;
+});
+
+document.getElementById('gameOverRestartBtn').addEventListener('click', () => {
+  resetGame();
+  isPlaying = true;
+});
+
+victoryReplayBtn.addEventListener('click', () => {
+  currentLevel = 1;
+  resetGame();
+  isPlaying = true;
+});
+
+toMenuBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    resetGame();
+    mainMenu.classList.remove('hidden');
+  });
 });
 
 playBtn.addEventListener('click', () => {
@@ -248,7 +273,13 @@ function update(dt) {
     const exitDoor = doors[doors.length - 1];
     if (rectsOverlap(player, exitDoor) && cargo.condition > 0) {
       levelWon = true;
-      showStatus('Level Complete!', `Cargo delivered at ${Math.round(cargo.condition)}% condition.`);
+      isPlaying = false;
+      if (currentLevel >= MAX_LEVELS) {
+        victoryScreen.classList.remove('hidden');
+      } else {
+        levelCompleteMessage.textContent = `Level ${currentLevel} cleared with ${Math.round(cargo.condition)}% cargo condition.`;
+        levelCompleteScreen.classList.remove('hidden');
+      }
       return;
     }
   }
