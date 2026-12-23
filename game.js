@@ -42,6 +42,10 @@ const player = {
   speed: 240,
   jumpForce: -480,
   onGround: false,
+  facing: 1,
+  state: 'idle',
+  animTime: 0,
+  interactTimer: 0,
   color: '#e07a5f',
 };
 
@@ -103,6 +107,10 @@ function resetGame() {
   player.vx = 0;
   player.vy = 0;
   player.onGround = false;
+  player.facing = 1;
+  player.state = 'idle';
+  player.animTime = 0;
+  player.interactTimer = 0;
   keys.clear();
 }
 
@@ -184,15 +192,42 @@ function update(dt) {
     }
   }
 
+  // Interact trigger (E or Enter)
+  if ((keys.has('KeyE') || keys.has('Enter')) && player.interactTimer <= 0) {
+    player.interactTimer = 0.45;
+  }
+
+  if (player.interactTimer > 0) {
+    player.interactTimer = Math.max(0, player.interactTimer - dt);
+  }
+
   // Horizontal input
   player.vx = 0;
-  if (keys.has('ArrowLeft') || keys.has('KeyA')) player.vx -= player.speed;
-  if (keys.has('ArrowRight') || keys.has('KeyD')) player.vx += player.speed;
+  if (player.interactTimer <= 0) {
+    if (keys.has('ArrowLeft') || keys.has('KeyA')) {
+      player.vx -= player.speed;
+      player.facing = -1;
+    }
+    if (keys.has('ArrowRight') || keys.has('KeyD')) {
+      player.vx += player.speed;
+      player.facing = 1;
+    }
+  }
 
   // Jump
   if ((keys.has('ArrowUp') || keys.has('KeyW') || keys.has('Space')) && player.onGround) {
     player.vy = player.jumpForce;
     player.onGround = false;
+  }
+
+  // Animation state
+  player.animTime += dt;
+  if (player.interactTimer > 0) {
+    player.state = 'interacting';
+  } else if (Math.abs(player.vx) > 1) {
+    player.state = 'walking';
+  } else {
+    player.state = 'idle';
   }
 
   // Gravity
@@ -317,15 +352,95 @@ function draw() {
     ctx.strokeRect(solid.x, solid.y, solid.width, solid.height);
   }
 
-  // Player (paper cutout character)
-  ctx.fillStyle = 'rgba(44, 42, 41, 0.2)';
-  ctx.fillRect(player.x + 3, player.y + 3, player.width, player.height);
+  drawPlayer();
+}
 
+function drawPlayer() {
+  const cx = player.x + player.width / 2;
+  const bottomY = player.y + player.height;
+  const t = player.animTime;
+
+  let bobY = 0;
+  let legSwing = 0;
+  let armSwing = 0;
+  let reachX = 0;
+
+  if (player.state === 'idle') {
+    bobY = Math.sin(t * 3) * 1.5;
+    armSwing = Math.sin(t * 3) * 0.12;
+  } else if (player.state === 'walking') {
+    bobY = Math.abs(Math.sin(t * 10)) * -3;
+    legSwing = Math.sin(t * 10) * 6;
+    armSwing = Math.sin(t * 10) * 0.5;
+  } else if (player.state === 'interacting') {
+    const progress = 1 - player.interactTimer / 0.45;
+    reachX = Math.sin(progress * Math.PI) * 10;
+    bobY = -2;
+  }
+
+  ctx.save();
+  ctx.translate(cx, bottomY);
+  ctx.scale(player.facing, 1);
+
+  // Paper shadow
+  ctx.fillStyle = 'rgba(44, 42, 41, 0.18)';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 12, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legs
+  ctx.strokeStyle = '#2c2a29';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-4, -10 + bobY);
+  ctx.lineTo(-4 - legSwing, 0);
+  ctx.moveTo(4, -10 + bobY);
+  ctx.lineTo(4 + legSwing, 0);
+  ctx.stroke();
+
+  // Torso (paper cutout)
   ctx.fillStyle = player.color;
-  ctx.fillRect(player.x, player.y, player.width, player.height);
+  ctx.fillRect(-9, -24 + bobY, 18, 15);
   ctx.strokeStyle = '#2c2a29';
   ctx.lineWidth = 2;
-  ctx.strokeRect(player.x, player.y, player.width, player.height);
+  ctx.strokeRect(-9, -24 + bobY, 18, 15);
+
+  // Head
+  ctx.fillStyle = '#f4d58d';
+  ctx.beginPath();
+  ctx.arc(0, -30 + bobY, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Eye
+  ctx.fillStyle = '#2c2a29';
+  ctx.beginPath();
+  ctx.arc(3, -31 + bobY, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Arm
+  ctx.strokeStyle = '#2c2a29';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(2, -21 + bobY);
+  if (player.state === 'interacting') {
+    ctx.lineTo(12 + reachX, -21 + bobY);
+  } else {
+    ctx.lineTo(2 + Math.sin(armSwing) * 8, -12 + bobY);
+  }
+  ctx.stroke();
+
+  // Interaction spark
+  if (player.state === 'interacting') {
+    ctx.strokeStyle = '#e07a5f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(16 + reachX, -21 + bobY, 4, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
 }
 
 /**
