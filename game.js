@@ -1,10 +1,31 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
+const mainMenu = document.getElementById('mainMenu');
+const menuButtons = document.querySelector('.menu-buttons');
+const playBtn = document.getElementById('playBtn');
+const instructionsBtn = document.getElementById('instructionsBtn');
+const levelBtn = document.getElementById('levelBtn');
+const soundBtn = document.getElementById('soundBtn');
+const restartBtn = document.getElementById('restartBtn');
+const instructionsPanel = document.getElementById('instructionsPanel');
+const closeInstructionsBtn = document.getElementById('closeInstructionsBtn');
+const levelPanel = document.getElementById('levelPanel');
+const closeLevelBtn = document.getElementById('closeLevelBtn');
+const levelSelectBtns = document.querySelectorAll('.level-select-btn');
+
 const keys = new Set();
+
+let isPlaying = false;
+let soundEnabled = true;
+let currentLevel = 1;
 
 window.addEventListener('keydown', (e) => {
   keys.add(e.code);
+  if (e.code === 'Escape' && isPlaying) {
+    isPlaying = false;
+    mainMenu.classList.remove('hidden');
+  }
 });
 
 window.addEventListener('keyup', (e) => {
@@ -20,6 +41,59 @@ const player = {
   color: '#4fc3f7',
 };
 
+function resetGame() {
+  player.x = canvas.width / 2 - player.width / 2;
+  player.y = canvas.height / 2 - player.height / 2;
+  keys.clear();
+}
+
+playBtn.addEventListener('click', () => {
+  isPlaying = true;
+  mainMenu.classList.add('hidden');
+});
+
+instructionsBtn.addEventListener('click', () => {
+  menuButtons.classList.add('hidden');
+  instructionsPanel.classList.remove('hidden');
+});
+
+closeInstructionsBtn.addEventListener('click', () => {
+  instructionsPanel.classList.add('hidden');
+  menuButtons.classList.remove('hidden');
+});
+
+levelBtn.addEventListener('click', () => {
+  menuButtons.classList.add('hidden');
+  levelPanel.classList.remove('hidden');
+});
+
+closeLevelBtn.addEventListener('click', () => {
+  levelPanel.classList.add('hidden');
+  menuButtons.classList.remove('hidden');
+});
+
+levelSelectBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentLevel = Number(btn.dataset.level);
+    resetGame();
+    levelPanel.classList.add('hidden');
+    menuButtons.classList.remove('hidden');
+    isPlaying = true;
+    mainMenu.classList.add('hidden');
+  });
+});
+
+soundBtn.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  soundBtn.textContent = `Sound: ${soundEnabled ? 'ON' : 'OFF'}`;
+});
+
+restartBtn.addEventListener('click', () => {
+  resetGame();
+  isPlaying = true;
+  mainMenu.classList.add('hidden');
+});
+
 let lastTime = 0;
 
 /**
@@ -27,6 +101,8 @@ let lastTime = 0;
  * @param {number} dt - Time elapsed since last frame in seconds.
  */
 function update(dt) {
+  if (!isPlaying) return;
+
   let dx = 0;
   let dy = 0;
 
