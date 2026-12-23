@@ -9,6 +9,34 @@
 <body>
   <main class="game-container">
     <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <div id="mainMenu" class="menu-overlay">
+      <h1 class="game-title">2D Canvas Game</h1>
+      <div class="menu-buttons">
+        <button id="playBtn" class="menu-btn primary">Play</button>
+        <button id="instructionsBtn" class="menu-btn">Instructions</button>
+        <button id="levelBtn" class="menu-btn">Level Selection</button>
+        <button id="soundBtn" class="menu-btn">Sound: ON</button>
+        <button id="restartBtn" class="menu-btn">Restart</button>
+      </div>
+
+      <div id="instructionsPanel" class="sub-panel hidden">
+        <h2>Instructions</h2>
+        <p>Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to move.</p>
+        <p>Press <strong>Esc</strong> to return to the main menu.</p>
+        <button id="closeInstructionsBtn" class="menu-btn">Back</button>
+      </div>
+
+      <div id="levelPanel" class="sub-panel hidden">
+        <h2>Select Level</h2>
+        <div class="level-list">
+          <button class="menu-btn level-select-btn" data-level="1">Level 1</button>
+          <button class="menu-btn level-select-btn" data-level="2">Level 2</button>
+          <button class="menu-btn level-select-btn" data-level="3">Level 3</button>
+        </div>
+        <button id="closeLevelBtn" class="menu-btn">Back</button>
+      </div>
+    </div>
   </main>
   <script src="game.js" defer></script>
 </body>
