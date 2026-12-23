@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trade Paper Elevators: Skybound Exchange</title>
+<style>
+:root{--paper:#f5e9c9;--ink:#263746;--brown:#805a35;--gold:#e4b75d;--blue:#315c70;--green:#4e805b;--red:#a34f3d}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:linear-gradient(145deg,#203d4b,#101f2c);font-family:Georgia,serif;color:var(--ink)}
+.wrap{max-width:1000px;margin:auto}.header{color:#f8e8c8;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(25px,5vw,40px);margin:5px 0}.tag{color:#e5c98e;margin:0 0 15px}
+.panel{background:linear-gradient(145deg,#fff3d6,#e7d2a5);border:5px solid #775432;border-radius:18px;padding:15px;box-shadow:0 14px 35px #07131c99}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}.stat{background:#fff9e9;border:1px solid #c5a66c;border-radius:9px;text-align:center;padding:8px;font-size:12px}.stat b{display:block;font-size:20px;color:#694a2d}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px}.mapbox{background:#d8c59a;border:2px solid #a17b49;border-radius:13px;padding:12px}
+.map{display:grid;grid-template-columns:repeat(5,minmax(40px,1fr));gap:6px;max-width:600px;margin:auto}
+.room{aspect-ratio:1;border:2px solid #b89b69;border-radius:9px;background:#fff0ce;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:pointer;color:#263746;touch-action:manipulation}
+.room .emoji{font:clamp(21px,4vw,34px) Arial}.room small{font:11px Arial;color:#715b3d}
+.room.you{outline:4px solid #2c7185;outline-offset:-4px;background:#d6edf0}.room.parcel{background:#f6d78c}.room.goal{background:#d3e7bd;border-color:#6e9b67}.room.lift{border-style:dashed;border-color:#8b683d}.room.blocked{background:#b8a98d;opacity:.72;cursor:not-allowed}
+.room.hazard:after{content:"⚠";position:absolute;right:3px;top:1px;font-size:12px}
+.side{background:#fff7e2;border:1px solid #c4a46a;border-radius:12px;padding:13px}.side h3{margin:0 0 8px;color:#704d2b}.side p{line-height:1.4;margin:8px 0}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{font-family:inherit;font-weight:bold;border:0;border-radius:9px;padding:10px 13px;background:#315c70;color:#fff7e2;font-size:15px;cursor:pointer}
+button.gold{background:#b27b2d}button.alt{background:#805a35}button:disabled{opacity:.4;cursor:not-allowed}
+.message{min-height:30px;font-weight:bold;color:#704b2b;margin-top:10px}
+.keys{display:grid;grid-template-columns:repeat(3,42px);gap:5px;justify-content:center;margin-top:10px}.keys button{padding:9px 0}
+.rule{background:#f2e2b8;border:1px dashed #9e7946;padding:9px;border-radius:9px;margin:9px 0}
+.overlay{position:fixed;inset:0;background:#071722df;display:grid;place-items:center;padding:16px;z-index:5}.modal{max-width:560px;width:100%;background:var(--paper);border:5px solid #9d753e;border-radius:18px;padding:24px;text-align:center}.modal h2{font-size:29px;margin:5px}.modal p{line-height:1.5}.hidden{display:none}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}.levels button{padding:12px 4px}
+.footer{text-align:center;color:#e3c68b;font-size:13px;margin:13px}
+@media(max-width:740px){body{padding:9px}.game{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.side{order:2}.panel{padding:9px}.map{gap:4px}}
+</style></head>
+<body><div class="wrap">
+<div class="header"><div><h1>📦 TRADE PAPER ELEVATORS</h1><p class="tag">SKYBOUND EXCHANGE · A NEW 10-LEVEL PUZZLE GAME</p></div><div>✦ The Paper Port Authority ✦</div></div>
+<div class="panel">
+<div class="stats">
+<div class="stat">LEVEL<b id="levelStat">1 / 10</b></div><div class="stat">SCORE<b id="scoreStat">0</b></div><div class="stat">MOVES<b id="movesStat">0</b></div><div class="stat">LIFT TOKENS<b id="tokensStat">4</b></div><div class="stat">CARGO<b id="cargoStat">Waiting</b></div>
+</div>
+<div class="game">
+<div class="mapbox"><div id="map" class="map"></div><div class="message" id="message">Collect the parcel, then deliver it to the green dispatch room.</div>
+<div class="controls"><button id="swapBtn" class="gold">Swap Lift Rule</button><button id="pickupBtn">Pick Up / Deliver</button><button id="resetBtn" class="alt">Restart Level</button></div>
+<div class="keys"><span></span><button id="up">↑</button><span></span><button id="left">←</button><button id="down">↓</button><button id="right">→</button></div>
+</div>
+<aside class="side">
+<h3>🗺️ Dispatch Ledger</h3><p id="story">A small parcel waits at the ground-floor depot. Carry it to the dispatch room.</p>
+<div class="rule"><b>Active lift rule</b><p id="ruleText">BLUE RULE: North lift is active.</p><small>Swap the rule to change which lift shaft can be used.</small></div>
+<p><b>How to play</b></p><p>Move with arrow keys, WASD, the on-screen arrows, or tap a neighbouring room. Pick up the parcel and take it to the green goal.</p>
+<p>Stand on a lift tile and press <b>E</b> (or tap it) to travel vertically. Each lift trip uses one token. Swap the rule when you need the other shaft.</p>
+<p><b>Hazards:</b> marked rooms make the parcel lose one condition point. Avoid them if possible.</p>
+<div class="controls"><button id="levelsBtn" class="alt">Level Select</button><button id="soundBtn">Sound: Off</button></div>
+</aside></div></div><div class="footer">Plan your route · Trade the lift rules · Deliver every parcel</div></div>
+
+<div id="start" class="overlay"><div class="modal"><h2>📦 Skybound Exchange</h2><p>The paper port has lost its elevator schedule. Swap operating rules, ride the correct shafts, and deliver fragile parcels across stacked floors.</p><p><b>10 new levels · 3 floors · Two rule-switched lifts</b></p><button id="playBtn" class="gold">Start Dispatch</button> <button id="startLevels" class="alt">Level Select</button></div></div>
+<div id="levelOverlay" class="overlay hidden"><div class="modal"><h2>Dispatch Board</h2><p>Choose an unlocked level.</p><div id="levelButtons" class="levels"></div><button id="closeLevels">Back to Game</button></div></div>
+<div id="winOverlay" class="overlay hidden"><div class="modal"><h2 id="winTitle">Parcel Delivered!</h2><p id="winText"></p><button id="nextBtn" class="gold">Next Level</button> <button id="winLevels" class="alt">Level Select</button></div></div>
+<div id="loseOverlay" class="overlay hidden"><div class="modal"><h2>Dispatch Window Closed</h2><p id="loseText">The parcel needs another attempt.</p><button id="retryBtn" class="gold">Try Again</button><button id="loseLevels" class="alt">Level Select</button></div></div>
+
+<script>
+const levels=[
+{start:[2,0],parcel:[2,0],goal:[0,4],lifts:[[2,2],[0,2]],tokens:5,hazards:[[1,3]],story:"A basic delivery to the upper dispatch office. Learn to switch between the two lift shafts."},
+{start:[2,0],parcel:[2,0],goal:[0,4],lifts:[[2,1],[0,3]],tokens:5,hazards:[[1,2],[1,4]],story:"The old market floor is busy. The safe route bends around two marked rooms."},
+{start:[1,0],parcel:[1,0],goal:[2,4],lifts:[[1,2],[2,2]],tokens:4,hazards:[[0,3],[1,3]],story:"This parcel travels down to the lower quay. Use the southern lift at the right moment."},
+{start:[2,0],parcel:[2,0],goal:[0,4],lifts:[[2,1],[0,3]],tokens:6,hazards:[[2,3],[1,3],[0,1]],story:"A fragile glass-paper package crosses a crowded sorting hall. Avoid the marked rooms."},
+{start:[0,0],parcel:[0,0],goal:[2,4],lifts:[[0,2],[2,2]],tokens:5,hazards:[[0,3],[1,1],[2,3]],story:"Start on the top floor and descend to the harbour. The two shafts alternate by rule."},
+{start:[2,0],parcel:[2,0],goal:[0,4],lifts:[[2,1],[0,3]],tokens:6,hazards:[[1,1],[1,2],[1,3]],story:"The middle corridor is under repair. Travel along the outside rooms and time your lift swaps."},
+{start:[1,0],parcel:[1,0],goal:[2,4],lifts:[[1,1],[2,3]],tokens:5,hazards:[[0,2],[1,2],[2,2]],story:"A long cross-floor shipment. The central rooms are rough, so use the outer passage."},
+{start:[2,0],parcel:[2,0],goal:[0,4],lifts:[[2,3],[0,1]],tokens:6,hazards:[[1,0],[1,2],[1,4]],story:"The elevator shafts are reversed. Check which rule is active before spending a token."},
+{start:[0,0],parcel:[0,0],goal:[2,4],lifts:[[0,1],[2,3]],tokens:6,hazards:[[0,3],[1,1],[1,3],[2,1]],story:"A delicate archive parcel must cross two floors while avoiding several rough rooms."},
+{start:[2,0],parcel:[2,0],goal:[0,4],lifts:[[2,1],[0,3]],tokens:7,hazards:[[1,0],[1,2],[1,4],[0,2]],story:"Final dispatch! Plan both elevator changes carefully and deliver the guild's master ledger."}
+];
+const $=id=>document.getElementById(id);
+let lv=0,player=[0,0],hasCargo=false,condition=3,moves=0,tokens=0,score=0,rule=0,unlocked=1,won=false,sound=false,elapsed=0,tick=null;
+const eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+function loadLevel(n){clearInterval(tick);lv=n;let L=levels[n];player=L.start.slice();hasCargo=false;condition=3;moves=0;tokens=L.tokens;rule=0;won=false;elapsed=0;$("story").textContent=L.story;$("winOverlay").classList.add("hidden");$("loseOverlay").classList.add("hidden");render();stats();tick=setInterval(()=>{if(won)return;elapsed++;if(elapsed>=150){clearInterval(tick);$("loseText").textContent="The dispatch timer ran out. Restart and try a faster route.";$("loseOverlay").classList.remove("hidden")}},1000)}
+function activeLift(){return levels[lv].lifts[rule]}
+function render(){let L=levels[lv],map=$("map");map.innerHTML="";for(let f=0;f<3;f++)for(let c=0;c<5;c++){let p=[f,c],b=document.createElement("button");b.className="room";if(eq(p,player))b.classList.add("you");if(eq(p,L.goal))b.classList.add("goal");if(eq(p,L.parcel)&&!hasCargo)b.classList.add("parcel");if(L.lifts.some(x=>eq(x,p)))b.classList.add("lift");if(L.hazards.some(x=>eq(x,p)))b.classList.add("hazard");let blocked=isBlocked(p);if(blocked)b.classList.add("blocked");let em="🏠";if(eq(p,player))em="🧍";else if(eq(p,L.goal))em="🚩";else if(eq(p,L.parcel)&&!hasCargo)em="📦";else if(L.lifts.some(x=>eq(x,p)))em="🛗";else if(L.hazards.some(x=>eq(x,p)))em="⚠️";b.innerHTML=`<span class="emoji">${em}</span><small>F${f+1} · ${c+1}</small>`;b.onclick=()=>tapRoom(p);map.appendChild(b)}}
+function isBlocked(p){return false}
+function tapRoom(p){if(won)return;if(eq(p,player)){if(levels[lv].lifts.some(x=>eq(x,p)))useLift();else interact();return}let df=Math.abs(p[0]-player[0]),dc=Math.abs(p[1]-player[1]);if(df+dc===1)move(p);else if(levels[lv].lifts.some(x=>eq(x,p))&&eq(p,player))useLift()}
+function move(p){if(won)return;if(Math.abs(p[0]-player[0])+Math.abs(p[1]-player[1])!==1)return;player=p.slice();moves++;if(hasCargo&&levels[lv].hazards.some(x=>eq(x,player))){condition--;if(condition<=0){hasCargo=false;condition=3;$("message").textContent="The parcel was damaged! It returned to the depot.";player=levels[lv].parcel.slice()}else $("message").textContent="Rough room! Parcel condition decreased."}else $("message").textContent="Moved to the next room.";render();stats()}
+function useLift(){if(won)return;let shaft=levels[lv].lifts.find(x=>eq(x,player));if(!shaft){$("message").textContent="Stand on a lift tile to ride.";return}if(!eq(shaft,activeLift())){$("message").textContent="This lift is inactive. Swap the lift rule first.";return}if(tokens<=0){$("message").textContent="No lift tokens left. Restart this level.";return}let targetFloor=player[0]===0?2:0;player=[targetFloor,player[1]];tokens--;moves++;$("message").textContent="Lift ride complete. Check your next route.";render();stats()}
+function interact(){let L=levels[lv];if(!hasCargo&&eq(player,L.parcel)){hasCargo=true;$("message").textContent="Parcel collected. Take it to the green dispatch room."}else if(hasCargo&&eq(player,L.goal)){deliver()}else if(!hasCargo&&eq(player,L.goal))$("message").textContent="The dispatch room is ready. Collect the parcel first.";else $("message").textContent="Nothing to collect here.";render();stats()}
+function deliver(){won=true;clearInterval(tick);let bonus=Math.max(20,180-elapsed-moves*2+condition*10+tokens*5);score+=bonus;unlocked=Math.max(unlocked,lv+2);localStorage.setItem("skyboundUnlocked",unlocked);$("winTitle").textContent=lv===9?"Master Ledger Delivered!":"Parcel Delivered!";$("winText").textContent=`${levels[lv].story} You earned ${bonus} points. Parcel condition: ${condition}/3. Moves: ${moves}.`; $("nextBtn").textContent=lv===9?"Expedition Finished":"Next Level";$("nextBtn").disabled=lv===9;$("winOverlay").classList.remove("hidden");stats()}
+function swap(){if(won)return;rule=1-rule;moves++;$("message").textContent=`Lift rule changed: ${rule===0?"BLUE / North shaft":"GOLD / South shaft"} is now active.`;stats()}
+function stats(){$("levelStat").textContent=`${lv+1} / 10`;$("scoreStat").textContent=score;$("movesStat").textContent=moves;$("tokensStat").textContent=tokens;$("cargoStat").textContent=hasCargo?`Carried ${condition}/3`:"Waiting";$("ruleText").textContent=rule===0?"BLUE RULE: North lift is active.":"GOLD RULE: South lift is active."}
+function step(dr,dc){let p=[player[0]+dr,player[1]+dc];if(p[0]<0||p[0]>2||p[1]<0||p[1]>4){$("message").textContent="You reached the edge of this floor.";return}move(p)}
+function reset(){loadLevel(lv)}
+function levelSelect(){let box=$("levelButtons");box.innerHTML="";for(let i=0;i<10;i++){let b=document.createElement("button");b.textContent=`${i+1}`;b.disabled=i>=unlocked;b.title=levels[i].story;b.onclick=()=>{$("levelOverlay").classList.add("hidden");loadLevel(i)};box.appendChild(b)}$("levelOverlay").classList.remove("hidden")}
+document.addEventListener("keydown",e=>{let k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(k==="arrowup"||k==="w")step(-1,0);if(k==="arrowdown"||k==="s")step(1,0);if(k==="arrowleft"||k==="a")step(0,-1);if(k==="arrowright"||k==="d")step(0,1);if(k==="e")useLift();if(k===" "||k==="enter")interact();if(k==="r")reset()});
+$("up").onclick=()=>step(-1,0);$("down").onclick=()=>step(1,0);$("left").onclick=()=>step(0,-1);$("right").onclick=()=>step(0,1);
+$("swapBtn").onclick=swap;$("pickupBtn").onclick=interact;$("resetBtn").onclick=reset;$("levelsBtn").onclick=levelSelect;$("startLevels").onclick=()=>{$("start").classList.add("hidden");levelSelect()};$("closeLevels").onclick=()=>$("levelOverlay").classList.add("hidden");
+$("playBtn").onclick=()=>{$("start").classList.add("hidden");loadLevel(0)};$("nextBtn").onclick=()=>{if(lv<9){$("winOverlay").classList.add("hidden");loadLevel(lv+1)}};$("winLevels").onclick=()=>{$("winOverlay").classList.add("hidden");levelSelect()};$("retryBtn").onclick=reset;$("loseLevels").onclick=()=>{$("loseOverlay").classList.add("hidden");levelSelect()};
+$("soundBtn").onclick=()=>{sound=!sound;$("soundBtn").textContent=`Sound: ${sound?"On":"Off"}`};
+unlocked=Number(localStorage.getItem("skyboundUnlocked")||1);loadLevel(0);clearInterval(tick);
+</script></body></html>
