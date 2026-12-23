@@ -13,12 +13,26 @@ const closeInstructionsBtn = document.getElementById('closeInstructionsBtn');
 const levelPanel = document.getElementById('levelPanel');
 const closeLevelBtn = document.getElementById('closeLevelBtn');
 const levelSelectBtns = document.querySelectorAll('.level-select-btn');
+const statusOverlay = document.getElementById('statusOverlay');
+const statusTitle = document.getElementById('statusTitle');
+const statusMessage = document.getElementById('statusMessage');
+const retryBtn = document.getElementById('retryBtn');
+const statusMenuBtn = document.getElementById('statusMenuBtn');
 
 const keys = new Set();
 
 let isPlaying = false;
 let soundEnabled = true;
 let currentLevel = 1;
+let levelLost = false;
+let levelWon = false;
+
+const cargo = {
+  condition: 100,
+  maxCondition: 100,
+  isFragile: true,
+  damageFlash: 0,
+};
 
 window.addEventListener('keydown', (e) => {
   keys.add(e.code);
@@ -111,8 +125,40 @@ function resetGame() {
   player.state = 'idle';
   player.animTime = 0;
   player.interactTimer = 0;
+  cargo.condition = cargo.maxCondition;
+  cargo.damageFlash = 0;
+  levelLost = false;
+  levelWon = false;
+  statusOverlay.classList.add('hidden');
   keys.clear();
 }
+
+function showStatus(title, message) {
+  isPlaying = false;
+  statusTitle.textContent = title;
+  statusMessage.textContent = message;
+  statusOverlay.classList.remove('hidden');
+}
+
+function damageCargo(amount) {
+  if (!cargo.isFragile || levelLost || levelWon) return;
+  cargo.condition = Math.max(0, cargo.condition - amount);
+  cargo.damageFlash = 0.3;
+  if (cargo.condition <= 0) {
+    levelLost = true;
+    showStatus('Level Failed', 'Fragile cargo was damaged!');
+  }
+}
+
+retryBtn.addEventListener('click', () => {
+  resetGame();
+  isPlaying = true;
+});
+
+statusMenuBtn.addEventListener('click', () => {
+  resetGame();
+  mainMenu.classList.remove('hidden');
+});
 
 playBtn.addEventListener('click', () => {
   isPlaying = true;
@@ -192,9 +238,19 @@ function update(dt) {
     }
   }
 
+  if (cargo.damageFlash > 0) {
+    cargo.damageFlash = Math.max(0, cargo.damageFlash - dt);
+  }
+
   // Interact trigger (E or Enter)
   if ((keys.has('KeyE') || keys.has('Enter')) && player.interactTimer <= 0) {
     player.interactTimer = 0.45;
+    const exitDoor = doors[doors.length - 1];
+    if (rectsOverlap(player, exitDoor) && cargo.condition > 0) {
+      levelWon = true;
+      showStatus('Level Complete!', `Cargo delivered at ${Math.round(cargo.condition)}% condition.`);
+      return;
+    }
   }
 
   if (player.interactTimer > 0) {
@@ -249,6 +305,9 @@ function update(dt) {
   for (const solid of wallsAndFloors) {
     if (rectsOverlap(player, solid)) {
       if (player.vy > 0) {
+        if (player.vy > 420) {
+          damageCargo(35);
+        }
         player.y = solid.y - player.height;
         player.vy = 0;
         player.onGround = true;
@@ -263,6 +322,9 @@ function update(dt) {
     if (rectsOverlap(player, el) && player.vy >= 0) {
       const prevBottom = player.y + player.height - player.vy * dt;
       if (prevBottom <= el.prevY + 8) {
+        if (player.vy > 420) {
+          damageCargo(35);
+        }
         player.y = el.y - player.height;
         player.vy = 0;
         player.onGround = true;
@@ -353,6 +415,37 @@ function draw() {
   }
 
   drawPlayer();
+  drawCargoHUD();
+}
+
+function drawCargoHUD() {
+  const barX = 28;
+  const barY = 26;
+  const barW = 160;
+  const barH = 16;
+  const ratio = cargo.condition / cargo.maxCondition;
+
+  ctx.save();
+  ctx.fillStyle = '#f7f3e8';
+  ctx.fillRect(barX - 6, barY - 20, barW + 12, 44);
+  ctx.strokeStyle = '#2c2a29';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(barX - 6, barY - 20, barW + 12, 44);
+
+  ctx.fillStyle = '#2c2a29';
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.fillText(`FRAGILE CARGO: ${Math.round(cargo.condition)}%`, barX, barY - 5);
+
+  ctx.fillStyle = '#ddd6c7';
+  ctx.fillRect(barX, barY, barW, barH);
+
+  ctx.fillStyle = ratio > 0.6 ? '#81b29a' : ratio > 0.3 ? '#f2cc8f' : '#e07a5f';
+  ctx.fillRect(barX, barY, barW * ratio, barH);
+
+  ctx.strokeStyle = '#2c2a29';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(barX, barY, barW, barH);
+  ctx.restore();
 }
 
 function drawPlayer() {
